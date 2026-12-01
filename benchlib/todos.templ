@@ -1,0 +1,24 @@
+package benchlib
+
+templ TodoPage(items []PageItem) {
+	<!DOCTYPE html>
+	<html>
+		<body>
+			<ul class="flex flex-col gap-2">
+				for _, t := range items {
+					<li class="flex gap-2 items-center border bg-white p-2">
+						if t.Done {
+							<s class="flex-1">{ t.Title }</s>
+						} else {
+							<span class="flex-1">{ t.Title }</span>
+						}
+						<form method="POST" action={ "/todos/" + itoa(t.ID) + "/toggle" }>
+							<button class="border px-2">ok</button>
+						</form>
+						<button class="border px-2" hx-post={ "/todos/" + itoa(t.ID) + "/delete" } hx-swap="none">x</button>
+					</li>
+				}
+			</ul>
+		</body>
+	</html>
+}

@@ -19,6 +19,9 @@ best-framework/
 ## run
 
 ```sh
+# generate templ code once (benchlib/todos_templ.go is gitignored):
+go install github.com/a-h/templ/cmd/templ@v0.3.1118
+templ generate ./benchlib/
 # terminal 1-6 (or &): one server per port
 go run ./go-stdlib &  # :18081
 go run ./go-chi &     # :18082
@@ -42,13 +45,14 @@ Ports are overridable (`STDLIB_PORT`, `CHI_PORT`, `ECHO_PORT`, `GIN_PORT`,
 | C INSERT conc=20 (ok-rps, err=0) | 30k | 29.5k | 30k | 30k | **33k** | 26k |
 | C2 INSERT conc=5 (ok-rps, err=0) | 23.6k | 23.4k | 24k | 24k | **29k** | 23.2k |
 | D 512KB file (rps / GB/s) | 15.5k / 7.7 | 15.8k / 7.9 | 10.3k / 5.1 | 10.2k / 5.1 | **16.8k / 8.4** | 13.9k / 7.0 |
-| E SSR page 100 todos (rps) | 12.7k | 12.8k | 12.1k | 12.2k | 13.8k | **87.6k** |
+| E SSR page 100 todos (rps) | 32.4k | 30.5k | 31.1k | 32.6k | 38.3k | **83.2k** |
 
 SSR, 100 todos over HTTP (DB query + render + serve, conc=50, Apple M4):
 
-Go serves the page with `html/template`, axum with askama — byte-identical
-output (27,178 bytes). askama wins ~7x here: `html/template` reflects per
-node, askama writes straight-line code.
+Go serves the page with **templ** (same stack as fondasi), axum with askama
+— byte-identical output (27,178 bytes). askama still wins ~2.5x served
+(83k vs 30-38k rps): render cost 12 vs 37µs plus lighter HTTP overhead.
+Swapping `html/template` for templ lifted Go from ~13k to ~30k+ rps.
 
 Render-only microbench (same 100-item list, no HTTP/DB):
 
@@ -58,9 +62,9 @@ Render-only microbench (same 100-item list, no HTTP/DB):
 | templ (partial) | ~37µs | 40KB |
 | templ (full page) | ~35µs | 42KB |
 
-fondasi uses templ, not `html/template` — served templ would land between
-the two (render cost 37µs vs 12µs is noise next to 0.1–1ms of DB work).
-SSR is not a reason to pick Rust.
+Served over HTTP the gap is ~2.5x (askama's lighter render + HTTP stack),
+not ~7x — but absolute cost stays small next to DB work. SSR is not a
+reason to pick Rust for a SQLite app.
 
 ## conclusion
 

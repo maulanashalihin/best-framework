@@ -1,8 +1,9 @@
 package benchlib
 
 import (
+	"context"
 	"database/sql"
-	"html/template"
+	"strconv"
 	"strings"
 )
 
@@ -13,8 +14,7 @@ type PageItem struct {
 	Done  bool
 }
 
-var pageTmpl = template.Must(template.New("page").Parse(
-	`<!DOCTYPE html><html><body><ul class="flex flex-col gap-2">{{range .}}<li class="flex gap-2 items-center border bg-white p-2">{{if .Done}}<s class="flex-1">{{.Title}}</s>{{else}}<span class="flex-1">{{.Title}}</span>{{end}}<form method="POST" action="/todos/{{.ID}}/toggle"><button class="border px-2">ok</button></form><button class="border px-2" hx-post="/todos/{{.ID}}/delete" hx-swap="none">x</button></li>{{end}}</ul></body></html>`))
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
 // FetchPageItems reads 100 rows like axum /page (done striped by id).
 func FetchPageItems(db *sql.DB) ([]PageItem, error) {
@@ -35,10 +35,10 @@ func FetchPageItems(db *sql.DB) ([]PageItem, error) {
 	return items, rows.Err()
 }
 
-// RenderPage renders the 100-item list to HTML (same shape as axum /page).
+// RenderPage renders the 100-item list with templ (same shape as axum /page).
 func RenderPage(items []PageItem) (string, error) {
 	var sb strings.Builder
-	if err := pageTmpl.Execute(&sb, items); err != nil {
+	if err := TodoPage(items).Render(context.Background(), &sb); err != nil {
 		return "", err
 	}
 	return sb.String(), nil
