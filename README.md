@@ -46,6 +46,8 @@ Ports are overridable (`STDLIB_PORT`, `CHI_PORT`, `ECHO_PORT`, `GIN_PORT`,
 | C2 INSERT conc=5 (ok-rps, err=0) | 23.6k | 23.4k | 24k | 24k | **29k** | 23.2k |
 | D 512KB file (rps / GB/s) | 15.5k / 7.7 | 15.8k / 7.9 | 10.3k / 5.1 | 10.2k / 5.1 | **16.8k / 8.4** | 13.9k / 7.0 |
 | E SSR page 100 todos (rps) | 32.4k | 30.5k | 31.1k | 32.6k | 38.3k | **83.2k** |
+| clean build (cache kosong) | 6.6s | 6.0s | 6.3s | 9.1s | 6.3s | 19s |
+| binary | 15MB | 15MB | 15MB | 34MB | 17MB | 3.7MB |
 
 SSR, 100 todos over HTTP (DB query + render + serve, conc=50, Apple M4):
 
@@ -65,20 +67,6 @@ Render-only microbench (same 100-item list, no HTTP/DB):
 Served over HTTP the gap is ~2.5x (askama's lighter render + HTTP stack),
 not ~7x — but absolute cost stays small next to DB work. SSR is not a
 reason to pick Rust for a SQLite app.
-
-## build time + binary (Apple M4)
-
-| | Go | Rust (`cargo build --release`) |
-|---|---|---|
-| 1 server, dari nol | ~8s | ~19s |
-| 7 binary sekaligus (`go build ./...`) | ~11-14s | — (1 crate = 1 binary) |
-| no-op rebuild | ~0.8s | ~0.2s |
-| binary (one server) | ~15MB | ~3.7MB |
-
-`go build ./...` kompilasi semua server sekaligus — binary pertama ~8s
-(deps: chi, sqlite, stdlib), tiap server tambahan cuma +1 dtk. Rust 19 dtk
-untuk 1 binary (deps axum/tokio/rusqlite sekali, lalu incremental instan).
-Binary Rust ~4x lebih kecil (tanpa GC runtime).
 
 ## conclusion
 
