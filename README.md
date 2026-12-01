@@ -42,12 +42,16 @@ Ports are overridable (`STDLIB_PORT`, `CHI_PORT`, `ECHO_PORT`, `GIN_PORT`,
 |---|---|---|---|---|---|---|
 | A hello (rps) | 126k | 126k | 129k | 128k | 136k | **138k** |
 | B SELECT (rps) | 121k | 120k | 121k | 122k | 126k | 110k |
-| C INSERT conc=20 (ok-rps, err=0) | 30k | 29.5k | 30k | 30k | **33k** | 26k |
-| C2 INSERT conc=5 (ok-rps, err=0) | 23.6k | 23.4k | 24k | 24k | **29k** | 23.2k |
-| D 512KB file (rps / GB/s) | 15.5k / 7.7 | 15.8k / 7.9 | 10.3k / 5.1 | 10.2k / 5.1 | **16.8k / 8.4** | 13.9k / 7.0 |
-| E SSR page 100 todos (rps) | 32.4k | 30.5k | 31.1k | 32.6k | 38.3k | **83.2k** |
-| clean build (cache kosong) | 6.6s | 6.0s | 6.3s | 9.1s | 6.3s | 19s |
-| binary | 15MB | 15MB | 15MB | 34MB | 17MB | 3.7MB |
+| C INSERT ×20 (ok-rps) | 30k | 29.5k | 30k | 30k | **33k** | 26k |
+| C2 INSERT ×5 (ok-rps) | 23.6k | 23.4k | 24k | 24k | **29k** | 23.2k |
+| D file 512KB (rps) | 15.5k | 15.8k | 10.3k | 10.2k | **16.8k** | 13.9k |
+| D file 512KB (GB/s) | 7.7 | 7.9 | 5.1 | 5.1 | **8.4** | 7.0 |
+| E SSR page (rps) | 32.4k | 30.5k | 31.1k | 32.6k | 38.3k | **83.2k** |
+| clean build | 6.6s | 6.0s | 6.3s | 9.1s | 6.3s | 19s |
+| binary size | 15MB | 15MB | 15MB | 34MB | 17MB | 3.7MB |
+
+concurrency: 50 (A, B, E), 20 (C, D), 5 (C2); err=0 everywhere. clean
+build = cold cache, one framework at a time.
 
 SSR, 100 todos over HTTP (DB query + render + serve, conc=50, Apple M4):
 
