@@ -1,9 +1,9 @@
 use axum::{
     Router,
     body::Bytes,
-    extract::State,
+    extract::{Path, State},
     http::{StatusCode, header},
-    response::IntoResponse,
+    response::{Html, IntoResponse},
     routing::{get, post},
 };
 use r2d2_sqlite::SqliteConnectionManager;
@@ -12,12 +12,57 @@ use std::sync::Arc;
 
 type Pool = Arc<r2d2::Pool<SqliteConnectionManager>>;
 
+struct PageItem {
+    id: i64,
+    title: String,
+    done: bool,
+}
+
+#[derive(askama::Template)]
+#[template(
+    source = r#"<!DOCTYPE html><html><body><ul class="flex flex-col gap-2">{% for t in items %}<li class="flex gap-2 items-center border bg-white p-2">{% if t.done %}<s class="flex-1">{{ t.title }}</s>{% else %}<span class="flex-1">{{ t.title }}</span>{% endif %}<form method="POST" action="/todos/{{ t.id }}/toggle"><button class="border px-2">ok</button></form><button class="border px-2" hx-post="/todos/{{ t.id }}/delete" hx-swap="none">x</button></li>{% endfor %}</ul></body></html>"#,
+    ext = "html"
+)]
+struct TodoPage<'a> {
+    items: &'a [PageItem],
+}
+
 fn json(body: String) -> ([(header::HeaderName, &'static str); 1], String) {
     ([(header::CONTENT_TYPE, "application/json")], body)
 }
 
 async fn hello() -> impl IntoResponse {
     json(r#"{"status":"ok"}"#.to_string())
+}
+
+async fn page(State(pool): State<Pool>) -> impl IntoResponse {
+    let pool2 = pool.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        let conn = pool2.get().map_err(|_| ())?;
+        let mut stmt = conn
+            .prepare("SELECT id, name FROM users ORDER BY id DESC LIMIT 100")
+            .map_err(|_| ())?;
+        let items: Vec<PageItem> = stmt
+            .query_map([], |r| {
+                Ok(PageItem {
+                    id: r.get(0)?,
+                    title: r.get(1)?,
+                    done: r.get::<_, i64>(0)? % 2 == 0,
+                })
+            })
+            .map_err(|_| ())?
+            .collect::<Result<_, _>>()
+            .map_err(|_| ())?;
+        Ok::<_, ()>(items)
+    })
+    .await;
+    match res {
+        Ok(Ok(items)) => match askama::Template::render(&TodoPage { items: &items }) {
+            Ok(html) => Html(html).into_response(),
+            Err(_) => (StatusCode::INTERNAL_SERVER_ERROR, "tmpl").into_response(),
+        },
+        _ => (StatusCode::INTERNAL_SERVER_ERROR, "busy").into_response(),
+    }
 }
 
 async fn img() -> impl IntoResponse {
@@ -106,6 +151,7 @@ async fn main() {
 
     let app = Router::new()
         .route("/hello", get(hello))
+        .route("/page", get(page))
         .route("/img", get(img))
         .route("/users/{id}", get(get_user))
         .route("/users", post(create_user))
