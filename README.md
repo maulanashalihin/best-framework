@@ -38,6 +38,8 @@ Ports are overridable (`STDLIB_PORT`, `CHI_PORT`, `ECHO_PORT`, `GIN_PORT`,
 
 ## results (Mac localhost, 5s per scenario)
 
+runtime:
+
 | scenario | stdlib | chi | echo | gin | fiber | axum |
 |---|---|---|---|---|---|---|
 | A hello (rps) | 126k | 126k | 129k | 128k | 136k | **138k** |
@@ -47,11 +49,15 @@ Ports are overridable (`STDLIB_PORT`, `CHI_PORT`, `ECHO_PORT`, `GIN_PORT`,
 | D file 512KB (rps) | 15.5k | 15.8k | 10.3k | 10.2k | **16.8k** | 13.9k |
 | D file 512KB (GB/s) | 7.7 | 7.9 | 5.1 | 5.1 | **8.4** | 7.0 |
 | E SSR page (rps) | 32.4k | 30.5k | 31.1k | 32.6k | 38.3k | **83.2k** |
+
+concurrency: 50 (A, B, E), 20 (C, D), 5 (C2); err=0 everywhere.
+
+build (cold cache, one framework at a time):
+
+| metric | stdlib | chi | echo | gin | fiber | axum |
+|---|---|---|---|---|---|---|
 | clean build | 6.6s | 6.0s | 6.3s | 9.1s | 6.3s | 19s |
 | binary size | 15MB | 15MB | 15MB | 34MB | 17MB | 3.7MB |
-
-concurrency: 50 (A, B, E), 20 (C, D), 5 (C2); err=0 everywhere. clean
-build = cold cache, one framework at a time.
 
 SSR, 100 todos over HTTP (DB query + render + serve, conc=50, Apple M4):
 
