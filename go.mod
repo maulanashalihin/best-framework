@@ -1,4 +1,4 @@
-module best-go-framework
+module best-framework
 
 go 1.26.1
 
