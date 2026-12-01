@@ -1,4 +1,5 @@
 rust-axum/target/
+rust-axum-cmp/target/
 *.db
 *.db-shm
 *.db-wal

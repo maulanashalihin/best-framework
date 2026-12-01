@@ -13,6 +13,7 @@ best-framework/
   benchlib/    # shared DB setup, load generator, SSR page render
   go-stdlib/ go-chi/ go-echo/ go-gin/ go-fiber/  # one folder per framework
   rust-axum/   # axum + rusqlite (r2d2 pool), askama SSR at /page
+  rust-axum-cmp/ # axum A/B: /page (askama) vs /page_sf (sailfish), same DB
   cmd/hammer/  # the load runner (scenarios A-E)
 ```
 
@@ -70,9 +71,18 @@ Render-only microbench (same 100-item list, no HTTP/DB):
 
 | engine | per render | output |
 |---|---|---|
-| askama 0.12 (compiled) | ~12µs | 33KB |
+| sailfish 0.11.9 (compiled) | ~1.4µs | 27KB |
+| askama 0.12 (compiled) | ~12µs | 27KB |
 | templ (partial) | ~37µs | 40KB |
 | templ (full page) | ~35µs | 42KB |
+
+Sailfish vs askama on the `/page` shape (100 todos + `if done` + escaping,
+`rust-axum-cmp/src/bin/render_bench.rs`): `11.8µs -> 1.38µs` (~8.5x),
+byte-identical output (27,178 bytes). Served over HTTP on the same
+server/DB (`rust-axum-cmp`, conc=50, 5s x3): `/page` 81-82k rps vs
+`/page_sf` 85-89k rps (+5-9%, p50 ~517µs -> ~487µs). The 10µs render
+saving is ~2% of a ~500µs request — visible at saturation, but doesn't
+change the Go-vs-Rust picture (30-38k vs 81-88k).
 
 Served over HTTP the gap is ~2.5x (askama's lighter render + HTTP stack),
 not ~7x — but absolute cost stays small next to DB work. SSR is not a
