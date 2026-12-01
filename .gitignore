@@ -1,0 +1,6 @@
+rust-axum/target/
+rust-ssr/target/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
