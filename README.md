@@ -68,15 +68,17 @@ reason to pick Rust for a SQLite app.
 
 ## build time + binary (Apple M4)
 
-| | Go (`go build ./...`) | Rust (`cargo build --release`) |
+| | Go | Rust (`cargo build --release`) |
 |---|---|---|
-| clean build | ~11s | ~19s |
+| 1 server, dari nol | ~8s | ~19s |
+| 7 binary sekaligus (`go build ./...`) | ~11-14s | — (1 crate = 1 binary) |
 | no-op rebuild | ~0.8s | ~0.2s |
 | binary (one server) | ~15MB | ~3.7MB |
 
-Go compiles the whole workspace in one go; Rust spends it on deps
-(axum/tokio/rusqlite) once, then incremental is instant. Rust binaries
-are ~4x smaller (no GC runtime).
+`go build ./...` kompilasi semua server sekaligus — binary pertama ~8s
+(deps: chi, sqlite, stdlib), tiap server tambahan cuma +1 dtk. Rust 19 dtk
+untuk 1 binary (deps axum/tokio/rusqlite sekali, lalu incremental instan).
+Binary Rust ~4x lebih kecil (tanpa GC runtime).
 
 ## conclusion
 
