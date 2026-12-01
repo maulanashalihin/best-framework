@@ -66,6 +66,18 @@ Served over HTTP the gap is ~2.5x (askama's lighter render + HTTP stack),
 not ~7x — but absolute cost stays small next to DB work. SSR is not a
 reason to pick Rust for a SQLite app.
 
+## build time + binary (Apple M4)
+
+| | Go (`go build ./...`) | Rust (`cargo build --release`) |
+|---|---|---|
+| clean build | ~11s | ~19s |
+| no-op rebuild | ~0.8s | ~0.2s |
+| binary (one server) | ~15MB | ~3.7MB |
+
+Go compiles the whole workspace in one go; Rust spends it on deps
+(axum/tokio/rusqlite) once, then incremental is instant. Rust binaries
+are ~4x smaller (no GC runtime).
+
 ## conclusion
 
 - Raw HTTP: axum is fastest (+4–15%), but everything does >120k rps —
